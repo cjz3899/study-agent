@@ -1,0 +1,17 @@
+# study-agent 模型配置文件示例
+# 复制本文件为 config.properties 后填入你的 OpenAI 兼容 API Key 即可连接真实模型。
+# 若 api-key 留空（或未创建 config.properties），Models.defaultModel() 会自动回退到 MockChatModel，离线也能完整跑通。
+#
+# 也支持通过环境变量配置（优先级：config.properties 非空值 > LLM_* > OPENAI_* > 内置默认）：
+#   export LLM_BASE_URL=https://api.deepseek.com/v1
+#   export LLM_API_KEY=sk-xxx
+#   export LLM_MODEL=deepseek-chat
+
+# OpenAI 兼容接口地址（DeepSeek / 通义 / 智谱 / 本地 Ollama 等均可）
+base-url=https://api.deepseek.com/v1
+
+# API Key（留空则自动使用 Mock 模型）
+api-key=
+
+# 模型名称
+model=deepseek-chat
