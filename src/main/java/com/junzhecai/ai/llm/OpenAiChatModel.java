@@ -60,7 +60,7 @@ public final class OpenAiChatModel implements ChatModel {
                 throw new IllegalStateException("模型响应缺少有效的 choices 字段: " + response.body());
             }
 
-            Object first = choices.get(0);
+            Object first = choices.getFirst();
             if (!(first instanceof Map<?, ?> firstMap)
                     || !(firstMap.get("message") instanceof Map<?, ?> messageMap)) {
                 throw new IllegalStateException("模型响应缺少 message 字段: " + response.body());

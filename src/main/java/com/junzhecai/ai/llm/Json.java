@@ -20,9 +20,8 @@ public final class Json {
     private Json() {
     }
 
-    // ---------------------------------------------------------------- 编码
 
-    /** 将 Java 对象（Map / List / 基本类型）编码为 JSON 字符串。 */
+    // 将 Java 对象（Map / List / 基本类型）编码为 JSON 字符串
     public static String write(Object value) {
         StringBuilder sb = new StringBuilder();
         writeValue(value, sb);
@@ -97,9 +96,8 @@ public final class Json {
         sb.append('"');
     }
 
-    // ---------------------------------------------------------------- 解析
 
-    /** 将 JSON 文本解析为 Map / List / String / Number / Boolean / null。 */
+    // 将 JSON 文本解析为 Map / List / String / Number / Boolean / null
     public static Object parse(String text) {
         if (text == null) {
             throw new IllegalArgumentException("JSON 输入不能为 null");
@@ -113,7 +111,7 @@ public final class Json {
         return value;
     }
 
-    /** 便捷取值：从 Map 中按 key 取字符串，缺失或非 Map 时返回 null。 */
+    // 便捷取值：从 Map 中按 key 取字符串，缺失或非 Map 时返回 null
     public static String str(Object map, String key) {
         if (!(map instanceof Map<?, ?> m)) {
             return null;
@@ -122,7 +120,7 @@ public final class Json {
         return v == null ? null : String.valueOf(v);
     }
 
-    /** 创建一个保持插入顺序的 JSON 对象容器。 */
+    // 创建一个保持插入顺序的 JSON 对象容器
     public static Map<String, Object> obj() {
         return new LinkedHashMap<>();
     }
