@@ -3,10 +3,9 @@ package com.junzhecai.ai.llm;
 import java.util.List;
 
 /**
- * 离线演示模型（Mock）。
- * <p>
+ * 离线演示模型（Mock）
  * 当本地未配置真实 API Key 时自动启用，让你不用花钱买 Key 也能把 Step01/Step02
- * 完整跑通，并直观对比「有 System Prompt」和「无 System Prompt」的差异。
+ * 完整跑通，并直观对比「有 System Prompt」和「无 System Prompt」的差异
  */
 public final class MockChatModel implements ChatModel {
 
