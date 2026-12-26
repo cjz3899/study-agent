@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public interface MemoryAgent extends Agent {
 
@@ -22,6 +23,7 @@ public interface MemoryAgent extends Agent {
 
         private static final int MAX_SUMMARIES = 3;
 
+        // 每个问题或回答最多截取28个字符
         private static final int MAX_DIGEST_LENGTH = 28;
 
         private static final String DATABASE_PREFIX = "db.";
@@ -196,8 +198,7 @@ public interface MemoryAgent extends Agent {
             if (!recalled.isEmpty()) {
                 String memoryText = recalled.entrySet().stream()
                         .map(entry -> entry.getKey() + " = " + entry.getValue())
-                        .reduce((left, right) -> left + "\n" + right)
-                        .orElse("");
+                        .collect(Collectors.joining("\n"));
 
                 context.add(Message.user(
                         "【长期记忆】\n" + memoryText

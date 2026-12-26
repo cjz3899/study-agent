@@ -2,22 +2,19 @@ package com.junzhecai.ai.llm;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/**
- * 模型工厂：读取配置并构造 {@link ChatModel}。
- * <p>
- * 配置优先级：项目根目录 {@code config.properties} 非空值 &gt; {@code LLM_*} 环境变量
- * &gt; {@code OPENAI_*} 环境变量 &gt; 内置默认。
- * 未配置 {@code api-key} 时，{@link #defaultModel()} 会自动回退到 {@link MockChatModel}。
- */
 public final class Models {
 
     private static String baseUrl;
     private static String apiKey;
     private static String modelName;
+    private static String jevUrl;
+    private static String jevApiKey;
+    private static String jevModel;
 
     static {
         load();
@@ -52,9 +49,29 @@ public final class Models {
                 env("LLM_MODEL"),
                 env("OPENAI_MODEL"),
                 "deepseek-chat");
+        jevUrl = firstNonBlank(props.getProperty("jev-url"), env("JEV_URL"), "");
+        jevApiKey = firstNonBlank(props.getProperty("jev-api-key"), env("JEV_API_KEY"), "");
+        jevModel = firstNonBlank(props.getProperty("jev-model"), env("JEV_MODEL"), "");
     }
 
-    /** 有真实 Key 则返回 OpenAiChatModel，否则返回 null。 */
+    public static JevModel jevOrNull() {
+        if (jevUrl.isBlank() || jevApiKey.isBlank() || jevModel.isBlank()) {
+            return null;
+        }
+        try {
+            URI endpoint = URI.create(jevUrl);
+            if ("https".equalsIgnoreCase(endpoint.getScheme()) && endpoint.getHost() != null) {
+                return new JevModel(jevUrl, jevApiKey, jevModel);
+            }
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        return null;
+    }
+
+    /**
+     * 有真实 Key 则返回 OpenAiChatModel，否则返回 null。
+     */
     public static OpenAiChatModel openAiOrNull() {
         if (!isRealModel()) {
             return null;
