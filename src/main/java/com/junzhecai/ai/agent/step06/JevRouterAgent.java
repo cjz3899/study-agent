@@ -40,7 +40,9 @@ public interface JevRouterAgent extends RouterAgent {
                 if (Thread.currentThread().isInterrupted()) {
                     throw e;
                 }
-                return fallback(input, "决策模型调用失败");
+                String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                addTrace("fallback", "决策模型调用失败", "回退到聊天模型识别意图（原因：" + detail + "）");
+                return llmJudge(input);
             }
 
             if (decision == null) {

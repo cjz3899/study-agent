@@ -69,6 +69,28 @@ public final class JevModelCheck {
                             }
                           }
                         }
+                        """,
+                """
+                        {
+                          "result": {
+                            "model": "clef-flash",
+                            "answers": {
+                              "intent": {
+                                "type": "choice",
+                                "choice": "chat",
+                                "confidence": 0.9085,
+                                "probabilities": {
+                                  "weather": 0.0205,
+                                  "math": 0.0108,
+                                  "chat": 0.9687
+                                }
+                              }
+                            }
+                          },
+                          "success": true,
+                          "errors": [],
+                          "messages": []
+                        }
                         """
         );
 
@@ -89,8 +111,11 @@ public final class JevModelCheck {
                 int current = index.getAndIncrement();
 
                 if (current >= responses.size()) {
-                    exchange.sendResponseHeaders(503, -1);
-
+                    byte[] errorBody = "{\"success\":false,\"errors\":[{\"code\":1003,\"message\":\"model not found\"}]}"
+                            .getBytes(StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
+                    exchange.sendResponseHeaders(503, errorBody.length);
+                    exchange.getResponseBody().write(errorBody);
                     return;
                 }
 
@@ -205,14 +230,31 @@ public final class JevModelCheck {
 
             passed("非法置信度范围");
 
+            DecisionModel.Decision wrapped = model.choice(
+                    "今天怎么样",
+                    "intent",
+                    "用户想做什么？",
+                    criteria
+            );
+
+            equal("chat", wrapped.choice(), "result 包装下的分类结果");
+            equal(0.9085, wrapped.confidence(), "result 包装下的置信度");
+            equal(0.9687, wrapped.probabilities().get("chat"), "result 包装下的概率");
+
+            passed("Cloudflare result 包装响应解析");
+
             expectFailure(
                     () -> model.choice("测试", "intent", "测试问题", criteria),
                     "503"
             );
+            expectFailure(
+                    () -> model.choice("测试", "intent", "测试问题", criteria),
+                    "model not found"
+            );
 
             passed("HTTP异常处理");
 
-            equal(6, requests.size(), "HTTP请求总数");
+            equal(8, requests.size(), "HTTP请求总数");
 
             System.out.println();
             System.out.println("Step06 JevModel HTTP 协议自测全部通过！");

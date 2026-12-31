@@ -45,12 +45,23 @@ public final class JevModel implements DecisionModel {
         try {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
-                throw new IllegalStateException("决策模型调用失败，HTTP状态码：" + response.statusCode());
+                throw new IllegalStateException(
+                        "决策模型调用失败，HTTP状态码：" + response.statusCode() + "，响应：" + summarize(response.body()));
             }
 
             Object root = Json.parse(response.body());
-            if (!(root instanceof Map<?, ?> rootMap)
-                    || !(rootMap.get("answers") instanceof Map<?, ?> answers)) {
+            if (root instanceof Map<?, ?> rootMap
+                    && Boolean.FALSE.equals(rootMap.get("success"))) {
+                throw new IllegalStateException("决策模型返回失败：" + rootMap.get("errors"));
+            }
+            if (!(root instanceof Map<?, ?> rootMap)) {
+                throw new IllegalStateException("决策模型响应格式错误：不是JSON对象");
+            }
+
+            Map<?, ?> payload = rootMap.get("result") instanceof Map<?, ?> resultMap
+                    ? resultMap
+                    : rootMap;
+            if (!(payload.get("answers") instanceof Map<?, ?> answers)) {
                 throw new IllegalStateException("决策模型响应缺少 answers 字段");
             }
 
@@ -89,6 +100,14 @@ public final class JevModel implements DecisionModel {
                     probabilities.put(String.valueOf(key), number(value, "probabilities")));
         }
         return new Decision(choice, confidence, probabilities);
+    }
+
+    private static String summarize(String body) {
+        if (body == null) {
+            return "";
+        }
+        String compact = body.replaceAll("\\s+", " ").trim();
+        return compact.length() > 200 ? compact.substring(0, 200) + "..." : compact;
     }
 
     private static double number(Object value, String field) {
