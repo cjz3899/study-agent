@@ -241,9 +241,9 @@ public interface RagAgent extends Agent {
                 return List.of();
             }
 
-            Set<String> queryGrams = bigrams(query);
+            Set<String> queryTerms = terms(query);
 
-            if (queryGrams.isEmpty()) {
+            if (queryTerms.isEmpty()) {
                 return List.of();
             }
 
@@ -253,7 +253,7 @@ public interface RagAgent extends Agent {
                                 + "\n"
                                 + document.content();
 
-                        double score = score(text, queryGrams);
+                        double score = score(text, queryTerms);
 
                         return new Hit(document, score);
                     })
@@ -270,37 +270,67 @@ public interface RagAgent extends Agent {
                     .toList();
         }
 
-        private double score(String text, Set<String> queryGrams) {
-            if (queryGrams.isEmpty()) {
+        private double score(String text, Set<String> queryTerms) {
+            if (queryTerms.isEmpty()) {
                 return 0.0;
             }
 
-            String normalizedText = normalize(text);
+            Set<String> documentTerms = terms(text);
 
-            long matched = queryGrams.stream()
-                    .filter(normalizedText::contains)
+            long matched = queryTerms.stream()
+                    .filter(documentTerms::contains)
                     .count();
 
-            return (double) matched / queryGrams.size();
+            return (double) matched / queryTerms.size();
         }
 
-        private Set<String> bigrams(String text) {
-            String normalized = normalize(text);
+        private Set<String> terms(String text) {
+            int[] points = text.toLowerCase(Locale.ROOT).codePoints().toArray();
+            Set<String> result = new HashSet<>();
+            StringBuilder chinese = new StringBuilder();
+            StringBuilder word = new StringBuilder();
 
-            int[] points = normalized.codePoints().toArray();
-
-            Set<String> grams = new HashSet<>();
-
-            for (int i = 0; i < points.length - 1; i++) {
-                grams.add(new String(points, i, 2));
+            int i = 0;
+            while (i < points.length) {
+                int cp = points[i];
+                if (isHan(cp)) {
+                    chinese.appendCodePoint(cp);
+                    i++;
+                } else if (Character.isLetterOrDigit(cp)) {
+                    flushChinese(chinese, result);
+                    word.setLength(0);
+                    while (i < points.length
+                            && !isHan(points[i])
+                            && Character.isLetterOrDigit(points[i])) {
+                        word.appendCodePoint(points[i]);
+                        i++;
+                    }
+                    result.add(word.toString());
+                } else {
+                    int j = i;
+                    while (j < points.length && !Character.isLetterOrDigit(points[j])) {
+                        j++;
+                    }
+                    if (chinese.isEmpty() || j >= points.length || !isHan(points[j])) {
+                        flushChinese(chinese, result);
+                    }
+                    i = j;
+                }
             }
-
-            return grams;
+            flushChinese(chinese, result);
+            return result;
         }
 
-        private String normalize(String text) {
-            return text.toLowerCase(Locale.ROOT)
-                    .replaceAll("[\\p{P}\\p{Z}\\s]+", "");
+        private void flushChinese(StringBuilder chinese, Set<String> result) {
+            int[] chars = chinese.codePoints().toArray();
+            for (int k = 0; k < chars.length - 1; k++) {
+                result.add(new String(chars, k, 2));
+            }
+            chinese.setLength(0);
+        }
+
+        private boolean isHan(int cp) {
+            return Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN;
         }
 
         private List<Message> buildContext(
